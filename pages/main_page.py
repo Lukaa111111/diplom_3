@@ -9,16 +9,16 @@ from locators.locators import HeaderLocators
 class HeaderMainPage(BasePage):
 
     @allure.step("Click on 'Constructor' button")
-    def click_on_construction_button_in_header(self):
-        self.safe_click(HeaderLocators.constructor_button)
+    def click_on_construction_button_in_header(self, timeout=20):
+        self.safe_click(HeaderLocators.constructor_button, timeout)
 
     @allure.step('Click on "Order feed" button')
-    def click_on_order_feed_button_in_header(self):
-        self.safe_click(HeaderLocators.order_feed_button)
+    def click_on_order_feed_button_in_header(self, timeout=20):
+        self.safe_click(HeaderLocators.order_feed_button, timeout)
 
     @allure.step('Click on "PersonalProfile" button')
-    def click_on_personal_profile_button_in_header(self):
-        self.safe_click(HeaderLocators.personal_account_button)
+    def click_on_personal_profile_button_in_header(self, timeout=20):
+        self.safe_click(HeaderLocators.personal_account_button, timeout)
 
 class MainPage(BasePage):
 

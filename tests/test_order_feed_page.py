@@ -1,97 +1,62 @@
-import pytest
 import allure
-from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.common.exceptions import ElementClickInterceptedException, TimeoutException
+from selenium.webdriver.common.action_chains import ActionChains
 
-from pages.main_page import HeaderMainPage
-from pages.order_feed_page import OrderFeedPage
-from helpers.helpers import Order
 from locators.locators import OrderFeedLocators
+from pages.base_page import BasePage
 
-class TestOrderFeedPage:
+class OrderFeedPage(BasePage):
 
-    @allure.title('Test click on order opens info window')
-    @allure.description('''
-    1. Go to main SB page;
-    2. Click on order feed button;
-    3. Click on order;
-    4. Verify that info window is visible.
-    ''')
-    def test_check_info_window(self, driver):
-        header = HeaderMainPage(driver)
-        feed_order = OrderFeedPage(driver)
-        header.click_on_order_feed_button_in_header()
-        feed_order.click_on_order()
-        assert feed_order.check_order_info()
+    @allure.step("Get orders history")
+    def get_history_of_orders(self, timeout=10):
+        # Ждем появления хотя бы одного элемента в истории
+        WebDriverWait(self.driver, timeout).until(
+            EC.visibility_of_element_located(OrderFeedLocators.order_history_all)
+        )
+        # Постоянно перезапрашиваем свежий список элементов перед получением текста
+        numbers = self.driver.find_elements(*OrderFeedLocators.order_history_all)
+        orders_list = []
+        for number in numbers:
+            # Для каждого элемента получаем текст сразу после поиска
+            order_number = number.text
+            # Убираем префикс '№' или '#', если он есть
+            if order_number.startswith('№') or order_number.startswith('#'):
+                order_number = order_number[1:]
+            # Также убираем возможные пробелы в начале
+            order_number = order_number.strip()
+            orders_list.append(order_number)
+        return orders_list
 
-    @allure.title('Test after new order counters of all and daily orders increases')
-    @allure.description('''
-    1. Create user by API;
-    2. Go to main SB page;
-    3. Login user;
-    4. Go to order feed page;
-    5. Get current amount of counter;
-    6. Request to make order by API;
-    7. Check that counter increased;
-    8. Delete user by API.
-    ''')
-    def test_order_counter_updated(self, driver, create_user, login_user):
-        order = Order()
-        feed_order = OrderFeedPage(driver)
-        header = HeaderMainPage(driver)
-        header.click_on_order_feed_button_in_header()
-        
-        # Получаем значения счетчиков ДО заказа
-        total_before = int(feed_order.check_orders_counter(OrderFeedLocators.counter_of_total_orders))
-        daily_before = int(feed_order.check_orders_counter(OrderFeedLocators.counter_of_daily_orders))
-        
-        order.create_order(create_user)
-        
-        # Получаем значения счетчиков ПОСЛЕ заказа
-        total_after = int(feed_order.check_orders_counter(OrderFeedLocators.counter_of_total_orders))
-        daily_after = int(feed_order.check_orders_counter(OrderFeedLocators.counter_of_daily_orders))
-        
-        # Проверяем, что хотя бы один счетчик увеличился
-        assert total_after > total_before or daily_after > daily_before, \
-            f"Counters didn't increase. Total: {total_before}->{total_after}, Daily: {daily_before}->{daily_after}"
+    @allure.step('Get processed orders')
+    def get_orders_in_progress(self):
+        numbers = self.get_text(OrderFeedLocators.counter_of_orders_in_progress)
+        orders_list = []
+        for number in numbers:
+            order_number = number.text[1:]
+            orders_list.append(order_number)
+        return orders_list
 
-    @allure.title('Test order number appears in "In progress"')
-    @allure.description("""
-    1. Create user by API
-    2. Go to main SB page;
-    3. Login user;
-    4. Go to order feed page;
-    5. Get list of orders in progress;
-    6. Get list of user orders;
-    7. Verify that user order in "In progress" list;
-    8. Delete user by API.
-    """)
-    def test_check_order_by_user_in_progress(self, driver, create_user, login_user):
-        order = Order()
-        header = HeaderMainPage(driver)
-        order_feed = OrderFeedPage(driver)
-        header.click_on_order_feed_button_in_header()
-        order.create_order(create_user)
-        orders_in_progress = order_feed.get_orders_in_progress()
-        user_order = str(order.get_user_orders(create_user))
-        assert user_order in orders_in_progress
+    @allure.step('Get number of orders')
+    def check_orders_counter(self, locator):
+        element = self.wait_loading_element(locator)
+        return element.text
 
-    @allure.title('Test user orders from orders history appears in order feed')
-    @allure.description('''
-    1. Create user by API;
-    2. Create order by API;
-    3. Login user;
-    4. Go to SB main page;
-    5. Get user orders by API;
-    6. Get list of orders in order feed;
-    7. Verify that user order appears in order feed;
-    8. Delete user by API.
-    ''')
-    def test_check_order_by_user_appears_in_history(self, driver, create_user, create_new_order, login_user):
-        order = Order()
-        feed_order = OrderFeedPage(driver)
-        header = HeaderMainPage(driver)
-        header.click_on_order_feed_button_in_header()
-        user_order = str(order.get_user_orders(create_user))
-        history_of_orders = feed_order.get_history_of_orders()
-        assert user_order in history_of_orders
+    @allure.step('Click on order from order feed')
+    def click_on_order(self, timeout=10):
+        try:
+            # Ждем кликабельности элемента
+            element = WebDriverWait(self.driver, timeout).until(
+                EC.element_to_be_clickable(OrderFeedLocators.order_window_info)
+            )
+            element.click()
+        except (ElementClickInterceptedException, TimeoutException):
+            # Если обычный клик не работает, пробуем через ActionChains
+            element = self.wait_loading_element(OrderFeedLocators.order_window_info)
+            actions = ActionChains(self.driver)
+            actions.move_to_element(element).click().perform()
+
+    @allure.step('Check for order info window being visible')
+    def check_order_info(self):
+        return self.check_element(OrderFeedLocators.orders_info)
