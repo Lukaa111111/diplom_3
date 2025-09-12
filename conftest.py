@@ -45,7 +45,6 @@ def driver(request):
     yield driver
     driver.quit()
 
-# Остальные фикстуры остаются без изменений
 @pytest.fixture
 def create_user():
     payload = PersonData.create_correct_user_data()
