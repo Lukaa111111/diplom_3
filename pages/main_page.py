@@ -1,6 +1,4 @@
 import allure
-from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.support.ui import WebDriverWait
 
 from pages.base_page import BasePage
 from locators.locators import MainPageLocators
@@ -36,7 +34,6 @@ class MainPage(BasePage):
 
     @allure.step('Click on fluorescent bun in constructor')
     def click_on_bun_in_constructor(self):
-        # Сначала закрываем возможное модальное окно
         self.close_modal_if_present()
         self.safe_click(MainPageLocators.fluorescent_bun_button)
 
@@ -62,7 +59,6 @@ class MainPage(BasePage):
 
     @allure.step('Add bun to order basket')
     def bun_add_to_basket(self):
-        # Закрываем модальное окно перед перетаскиванием
         self.close_modal_if_present()
         self.drag_drop(MainPageLocators.fluorescent_bun_button, MainPageLocators.order_basket)
 
@@ -79,12 +75,3 @@ class MainPage(BasePage):
     def create_an_order(self):
         self.bun_add_to_basket()
         self.click_on_place_order_button()
-
-    @allure.step('Wait for page to load completely')
-    def wait_for_page_load(self, timeout=10):
-        """Ожидает полной загрузки страницы"""
-        self.wait_for_modal_to_disappear(timeout)
-        # Дополнительные ожидания для элементов страницы
-        WebDriverWait(self.driver, timeout).until(
-            lambda driver: driver.execute_script('return document.readyState') == 'complete'
-        )

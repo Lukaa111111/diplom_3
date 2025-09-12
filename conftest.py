@@ -1,8 +1,12 @@
 import pytest
 import requests
 from selenium import webdriver
-from selenium.webdriver.support.ui import WebDriverWait
-from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.chrome.options import Options
+from selenium.webdriver.chrome.service import Service as ChromeService
+from selenium.webdriver.firefox.options import Options as FirefoxOptions
+from selenium.webdriver.firefox.service import Service as FirefoxService
+from webdriver_manager.chrome import ChromeDriverManager
+from webdriver_manager.firefox import GeckoDriverManager
 
 from static_data.urls import MainPageURL, Endpoints
 from static_data.ingredients import Ingredients
@@ -13,22 +17,35 @@ from helpers.data_user import PersonData
 @pytest.fixture(params=['chrome', 'firefox'])
 def driver(request):
     if request.param == 'chrome':
-        driver = webdriver.Chrome()
-        driver.set_window_size(1920, 1080)
-        driver.get(MainPageURL.MAIN_URL)
+        # Настройки для Chrome
+        chrome_options = Options()
+        chrome_options.add_argument('--no-sandbox')
+        chrome_options.add_argument('--disable-dev-shm-usage')
+        chrome_options.add_argument('--disable-gpu')
+        chrome_options.add_argument('--window-size=1920,1080')
+        chrome_options.add_argument('--start-maximized')
+        
+        # Используем webdriver-manager для автоматической загрузки правильной версии
+        service = ChromeService(ChromeDriverManager().install())
+        driver = webdriver.Chrome(service=service, options=chrome_options)
+        
     elif request.param == 'firefox':
-        driver = webdriver.Firefox()
-        driver.maximize_window()
-        driver.get(MainPageURL.MAIN_URL)
+        # Настройки для Firefox
+        firefox_options = FirefoxOptions()
+        firefox_options.add_argument('--width=1920')
+        firefox_options.add_argument('--height=1080')
+        
+        # Используем webdriver-manager для Firefox
+        service = FirefoxService(GeckoDriverManager().install())
+        driver = webdriver.Firefox(service=service, options=firefox_options)
     
-    # Ждем полной загрузки страницы
-    WebDriverWait(driver, 20).until(
-        lambda d: d.execute_script('return document.readyState') == 'complete'
-    )
+    # Переходим на главную страницу
+    driver.get(MainPageURL.MAIN_URL)
     
     yield driver
     driver.quit()
 
+# Остальные фикстуры остаются без изменений
 @pytest.fixture
 def create_user():
     payload = PersonData.create_correct_user_data()
@@ -53,7 +70,7 @@ def login_user(driver, create_user):
     login_page = LoginPage(driver)
     main_page = MainPage(driver)
     
-    # Ждем загрузки страницы перед кликом
+    # Ждем загрузки страницы через базовый класс
     main_page.wait_for_page_load()
     
     header_page.click_on_personal_profile_button_in_header()

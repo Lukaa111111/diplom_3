@@ -1,6 +1,4 @@
 import allure
-from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.support.ui import WebDriverWait
 
 from pages.base_page import BasePage
 from locators.locators import RecoverPageLocators
@@ -32,4 +30,3 @@ class RecoveryPage(BasePage):
         self.send_keys_to_password_field(password, timeout)
         self.click_on_button(RecoverPageLocators.show_password_button, timeout)
         return self.check_element(RecoverPageLocators.password_input_field_active, timeout)
-

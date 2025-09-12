@@ -1,8 +1,5 @@
 import allure
-from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.support.ui import WebDriverWait
 from selenium.common.exceptions import ElementClickInterceptedException, TimeoutException
-from selenium.webdriver.common.action_chains import ActionChains  # ← ДОБАВЬТЕ ЭТОТ ИМПОРТ
 
 from locators.locators import OrderFeedLocators
 from pages.base_page import BasePage
@@ -35,16 +32,13 @@ class OrderFeedPage(BasePage):
     @allure.step('Click on order from order feed')
     def click_on_order(self, timeout=10):
         try:
-            # Ждем кликабельности элемента
-            element = WebDriverWait(self.driver, timeout).until(
-                EC.element_to_be_clickable(OrderFeedLocators.order_window_info)
-            )
+            # Используем метод из базового класса
+            element = self.wait_for_element_to_be_clickable(OrderFeedLocators.order_window_info, timeout)
             element.click()
         except (ElementClickInterceptedException, TimeoutException):
-            # Если обычный клик не работает, пробуем через ActionChains
+            # Используем метод из базового класса
             element = self.wait_loading_element(OrderFeedLocators.order_window_info)
-            actions = ActionChains(self.driver)
-            actions.move_to_element(element).click().perform()
+            self.action_chains_click(element)
 
     @allure.step('Check for order info window being visible')
     def check_order_info(self):
