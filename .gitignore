@@ -172,9 +172,13 @@ cython_debug/
 
 # PyPI configuration file
 .pypirc
-# Для Allure отчетов
-allure-report/
+# Allure reports - игнорируем всё
 allure-results/
+allure-report/
+
+# Но разрешаем только последний отчет через исключения
+!allure-report/latest/
+!allure-report/latest/**/*
 
 # Для файлов конфигурации (если есть)
 config.ini
